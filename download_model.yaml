@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hf-download-granite-3-3-8b-model
+  namespace: kserve-demo
+spec:
+  volumes:
+    - name: model-store
+      persistentVolumeClaim:
+        claimName: granite-8b-instruct
+  restartPolicy: Never
+  initContainers:
+    - name: fix-volume-permissions
+      image: quay.io/quay/busybox:latest
+      command: ["sh", "-c"]
+      args: ["mkdir -p /mnt/models/ibm-granite/granite-3.3-8b-instruct && chmod -R 777 /mnt/models"]
+      volumeMounts:
+        - mountPath: "/mnt/models/"
+          name: model-store
+  containers:
+    - name: download-model
+      imagePullPolicy: IfNotPresent
+      image: quay.io/jishikaw/huggingface-hub:latest
+      command: ["sh", "-c"]
+      args: ["hf download --local-dir=/mnt/models/ibm-granite/granite-3.3-8b-instruct --exclude=/original/ ibm-granite/granite-3.3-8b-instruct"]
+      volumeMounts:
+        - mountPath: "/mnt/models/"
+          name: model-store
